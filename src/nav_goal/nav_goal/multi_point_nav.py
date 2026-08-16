@@ -109,14 +109,7 @@ class PatrolNode(BasicNavigator):
         executor.shutdown()
 
     def init_pose(self):
-        initial_pose = PoseStamped()
-        initial_pose.header.frame_id = 'map'
-        initial_pose.header.stamp = self.get_clock().now().to_msg()
-        initial_pose.pose.position.x = 0.0
-        initial_pose.pose.position.y = 0.0
-        initial_pose.pose.orientation.w = 1.0
-        self.setInitialPose(initial_pose)
-        self.get_logger().info("Initial pose setting completed")
+        self.get_logger().info("Use current AMCL initial pose")
         self.waitUntilNav2Active()
 
     def run_voice(self, num):
@@ -236,15 +229,15 @@ class PatrolNode(BasicNavigator):
         """
         print(f'Detect {qr_result}')
         if qr_result == 1:
-            self.nav_to_point(wirefram_points[0])
+            self.nav_to_point(wirefram_points[1])
             self.run_voice("1_1")
             time.sleep(3)
         elif qr_result == 2:
-            self.nav_to_point(wirefram_points[1])
+            self.nav_to_point(wirefram_points[2])
             self.run_voice("2_2")
             time.sleep(3)
         elif qr_result == 3:
-            self.nav_to_point(wirefram_points[2])
+            self.nav_to_point(wirefram_points[3])
             self.run_voice("3_3")
             time.sleep(3)
         else:
@@ -265,7 +258,7 @@ def main():
         qr_result = patrol.get_and_print_qrcode()
         time.sleep(3)
         patrol.plan(int(qr_result), wirefram_points)
-    patrol.nav_to_point(wirefram_points[3])
+    patrol.nav_to_point(wirefram_points[4])
     patrol.run_voice("end")
     print("Goal end")
     rclpy.shutdown()

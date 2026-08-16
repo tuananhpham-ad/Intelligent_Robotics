@@ -17,6 +17,11 @@ def generate_launch_description():
             default_value='/home/turtlebot4/training_code/voice',
             description='Directory containing 1.mp3, 2.mp3, and 3.mp3',
         ),
+        DeclareLaunchArgument(
+            'run_voice_node',
+            default_value='false',
+            description='Run qr_code_voice_node. Keep false when nav_v10.py handles QR/voice.',
+        ),
         Node(
             package='cmd_vel_publisher',
             executable='cmd_vel_publisher',
@@ -29,9 +34,10 @@ def generate_launch_description():
             executable='qr_code_voice_node',
             name='qr_code_voice_node',
             output='screen',
+            condition=IfCondition(LaunchConfiguration('run_voice_node')),
             parameters=[{
                 'voice_dir': LaunchConfiguration('voice_dir'),
-                'auto_play_on_scan': True,
+                'auto_play_on_scan': False,
             }],
         ),
         Node(
