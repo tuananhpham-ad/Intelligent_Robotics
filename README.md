@@ -1,137 +1,149 @@
-# Intelligent Robotics với TurtleBot 4
+<div align="center">
 
-Workspace ROS 2 phục vụ các bài thực hành robot thông minh trên TurtleBot 4. Dự án hỗ trợ tạo và lưu bản đồ, định vị và điều hướng bằng Nav2, tuần tra qua các waypoint, nhận dạng mã QR, phát thông báo bằng âm thanh và điều khiển robot chạy theo các quỹ đạo hình học.
+# 🤖 Intelligent Robotics with TurtleBot 4
 
-## Chức năng chính
+**SLAM · Nav2 navigation · QR-driven missions · Voice feedback · Odometry trajectories**
 
-- Tạo bản đồ bằng `slam_toolbox` và lưu bản đồ qua `nav2_map_server`.
-- Định vị trên bản đồ có sẵn và điều hướng bằng Nav2.
-- Di chuyển tới một hoặc nhiều waypoint được lưu trong tệp CSV.
-- Đọc mã QR từ camera OAK-D và công bố kết quả trên `/qr_track_result`.
-- Phát tệp MP3 tương ứng với nội dung QR hoặc lệnh trên topic `/Voice`.
-- Chạy các quỹ đạo hình vuông, hình số 8 và ngôi sao bằng phản hồi odometry.
-- Hiển thị đường đi thực tế của robot trên RViz qua topic `/robot_path`.
+![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble-22314E?logo=ros&logoColor=white)
+![Ubuntu 22.04](https://img.shields.io/badge/Ubuntu-22.04-E95420?logo=ubuntu&logoColor=white)
+![Python 3](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+![TurtleBot 4](https://img.shields.io/badge/Robot-TurtleBot%204-0F9D58)
+![OpenCV](https://img.shields.io/badge/Vision-OpenCV-5C3EE8?logo=opencv&logoColor=white)
 
-## Các package trong workspace
+*ROS 2 workspace built during the Summer Program on Intelligent Robots, Guangxi Normal University, China (2026)*
 
-| Package | Mô tả |
+</div>
+
+---
+
+## 📌 Overview
+
+The robot maps an indoor area, localizes itself on the saved map, and runs an autonomous mission:
+it drives to QR code stations, reads the task written on each code, goes to the matching destination,
+announces each step by voice, and finishes at the end point. A separate package drives geometric
+trajectories (square, figure 8, star) from odometry feedback and shows the real path live in RViz.
+
+```mermaid
+flowchart LR
+    A[🗺️ SLAM mapping<br/>slam_toolbox] --> B[📍 Localization<br/>AMCL + saved map]
+    B --> C[🧭 Nav2<br/>go to QR waypoint]
+    C --> D[📷 Read QR<br/>OAK-D camera]
+    D --> E[🔊 Play voice<br/>&lt;payload&gt;.mp3]
+    E --> F[🎯 Go to matching<br/>destination]
+    F -->|more QR codes| C
+    F -->|all done| G[🏁 End point<br/>end.mp3]
+```
+
+## ✨ Features
+
+| | Feature | How |
+| :-: | --- | --- |
+| 🗺️ | Map building and saving | `slam_toolbox`, `nav2_map_server` |
+| 📍 | Localization and navigation on a saved map | AMCL + Nav2 |
+| 🧭 | Single or multi waypoint navigation from CSV files | `nav_goal` |
+| 📷 | QR code detection from the OAK-D camera | `qr_track_alvar` → `/qr_track_result` |
+| 🔊 | Voice announcement for each QR code and arrival | `qr_code_voice_node` (Pygame) |
+| 📐 | Square, figure 8 and star trajectories from odometry | `pattern_trajectory` |
+| 📈 | Live robot path in RViz | `path_node` → `/robot_path` |
+
+## 📦 Packages
+
+| Package | Role |
 | --- | --- |
-| `turtlebot4_navigation` | Cấu hình và launch file cho SLAM, localization và Nav2 |
-| `turtlebot4_description` | Mô hình URDF của TurtleBot 4 |
-| `turtlebot4_node`, `turtlebot4_msgs` | Node và message dùng bởi TurtleBot 4 |
-| `nav_goal` | Điều hướng tới một hoặc nhiều điểm |
-| `qr_track_alvar` | Quét QR và thực hiện nhiệm vụ tuần tra–phát âm thanh |
-| `qr_code_voice_node` | Nhận kết quả QR hoặc lệnh `/Voice` để phát MP3 |
-| `cmd_vel_publisher` | Xuất lệnh vận tốc mẫu trên `/cmd_vel` |
-| `pattern_trajectory` | Điều khiển robot chạy các quỹ đạo hình học |
-| `path_node` | Chuyển dữ liệu `/odom` thành `nav_msgs/Path` để hiển thị trên RViz |
+| `turtlebot4_navigation` | Launch files and configs for SLAM, localization and Nav2 |
+| `turtlebot4_description` | TurtleBot 4 URDF model |
+| `turtlebot4_node`, `turtlebot4_msgs` | TurtleBot 4 node and messages |
+| `nav_goal` | Navigation to one point (`single_point_nav`) or a list of points (`multi_point_nav`) |
+| `qr_track_alvar` | QR scanner (`qr_scanner`) and the patrol mission (`patrol_mission`) |
+| `qr_code_voice_node` | Plays an MP3 for each QR result or `/Voice` command |
+| `cmd_vel_publisher` | Sample velocity commands on `/cmd_vel` |
+| `pattern_trajectory` | Geometric trajectories driven by odometry |
+| `path_node` | Converts `/odom` into `nav_msgs/Path` for RViz |
 
-## Yêu cầu
+## 🛠️ Requirements
 
-- Ubuntu 22.04 và ROS 2 Humble.
-- TurtleBot 4 đã được bringup; các topic cảm biến như `/odom`, `/scan` và topic camera OAK-D đã hoạt động.
-- Các gói ROS 2 TurtleBot 4, Nav2, `slam_toolbox`, `cv_bridge` và `teleop_twist_keyboard`.
-- Python 3 với OpenCV và Pygame (`python3-opencv`, `python3-pygame`).
+- Ubuntu 22.04 with ROS 2 Humble
+- A TurtleBot 4 that is brought up, with `/odom`, `/scan` and the OAK-D camera topics publishing
+- ROS 2 packages: TurtleBot 4, Nav2, `slam_toolbox`, `cv_bridge`, `teleop_twist_keyboard`
+- Python 3 with OpenCV and Pygame: `sudo apt install python3-opencv python3-pygame`
 
-Các lệnh bên dưới giả sử workspace được đặt tại `~/training_code`, đúng với các đường dẫn mặc định hiện có trong dự án. Nếu dùng thư mục khác, xem mục [Cấu hình dữ liệu](#cấu-hình-dữ-liệu).
+> [!NOTE]
+> The commands below assume the workspace lives at `~/training_code`, which matches the paths used in the scripts.
+> If you use another folder, see **Data configuration** below.
 
-## Cài đặt và build
+## 🚀 Quick start
 
 ```bash
 cd ~/training_code
 source /opt/ros/humble/setup.bash
-
 rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
 source install/setup.bash
 ```
 
-Mỗi terminal mới cần source ROS 2 và workspace:
+Every new terminal needs both setup files:
 
 ```bash
 source /opt/ros/humble/setup.bash
 source ~/training_code/install/setup.bash
 ```
 
-Nếu đang chạy trực tiếp trên TurtleBot 4 và bringup không hoạt động, kiểm tra dịch vụ trước khi chạy nhiệm vụ:
+If bringup is not running on the robot, restart the service and check the topics:
 
 ```bash
 sudo systemctl restart turtlebot4.service
 ros2 topic list
 ```
 
-## Sử dụng
+## 🧪 Usage
 
-### 1. Tạo và lưu bản đồ
-
-Mở SLAM:
+### 1. Build and save a map
 
 ```bash
-ros2 launch turtlebot4_navigation slam.launch.py
-```
-
-Trong terminal khác, điều khiển robot để quét môi trường:
-
-```bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
-```
-
-Lưu bản đồ sau khi quét xong:
-
-```bash
+ros2 launch turtlebot4_navigation slam.launch.py          # terminal 1
+ros2 run teleop_twist_keyboard teleop_twist_keyboard      # terminal 2: drive around
 ros2 run nav2_map_server map_saver_cli \
-  -f ~/training_code/src/turtlebot4_navigation/maps/map
+  -f ~/training_code/src/turtlebot4_navigation/maps/map   # save when done
 ```
 
-Script `gmapping.sh` mở đồng thời SLAM, RViz và teleop; `save_map.sh` lưu nhanh vào đường dẫn bản đồ mặc định.
+> [!TIP]
+> `./gmapping.sh` opens SLAM, RViz and teleop in one go; `./save_map.sh` saves to the default map path.
 
-### 2. Định vị và chạy Nav2
-
-Khởi chạy localization với bản đồ mong muốn:
+### 2. Localize and start Nav2
 
 ```bash
 ros2 launch turtlebot4_navigation localization.launch.py \
-  map:=$HOME/training_code/src/turtlebot4_navigation/maps/map.yaml
+  map:=$HOME/training_code/src/turtlebot4_navigation/maps/map.yaml   # terminal 1
+ros2 launch turtlebot4_navigation nav2.launch.py                    # terminal 2
 ```
 
-Trong terminal khác:
-
-```bash
-ros2 launch turtlebot4_navigation nav2.launch.py
-```
-
-Sau khi đặt đúng initial pose trên RViz và Nav2 đã active, có thể chạy node điều hướng:
+Set the initial pose in RViz, wait until Nav2 is active, then send goals:
 
 ```bash
 ros2 run nav_goal single_point_nav
-# hoặc
 ros2 run nav_goal multi_point_nav
 ```
 
-`go.sh` là script tiện ích mở localization, Nav2, RViz và node quét QR trong nhiều tab terminal. Script này đang sử dụng cố định đường dẫn `~/training_code`.
+> [!TIP]
+> `./go.sh` opens localization, Nav2, RViz and the QR scanner in separate tabs (fixed to `~/training_code`).
 
-### 3. Quét QR
+### 3. Scan QR codes
 
 ```bash
 ros2 run qr_track_alvar qr_scanner
-```
-
-Kiểm tra kết quả:
-
-```bash
 ros2 topic echo /qr_track_result
 ```
 
-Camera mặc định là `/oakd/rgb/preview/image_raw/compressed`. Có thể đổi topic khi chạy:
+The default camera topic is `/oakd/rgb/preview/image_raw/compressed`. To use another one:
 
 ```bash
 ros2 run qr_track_alvar qr_scanner --ros-args \
-  -p camera_topic:=/ten/topic/camera/compressed
+  -p camera_topic:=/your/camera/topic/compressed
 ```
 
-### 4. Chạy nhiệm vụ tuần tra, QR và âm thanh
+### 4. Run the full QR + voice patrol mission
 
-Robot phải được định vị và Nav2 phải active trước khi chạy:
+The robot must be localized and Nav2 must be active first.
 
 ```bash
 ros2 launch qr_track_alvar qr_voice_patrol.launch.py \
@@ -139,9 +151,10 @@ ros2 launch qr_track_alvar qr_voice_patrol.launch.py \
   audio_directory:=$HOME/training_code/voice
 ```
 
-Launch file sẽ chạy đồng thời node quét QR và node tuần tra. Robot lần lượt tới các waypoint, chờ mã QR mới, phát `<nội_dung_QR>.mp3`, rồi phát `end.mp3` khi hoàn thành.
+The robot visits each waypoint, waits for a new QR code, plays `<QR payload>.mp3`, and plays `end.mp3` when the mission is complete.
 
-Để chỉ chạy chuỗi quét QR và phát âm thanh:
+<details>
+<summary>Run only QR scanning + voice (no navigation)</summary>
 
 ```bash
 ros2 launch qr_code_voice_node qr_code_voice.launch.py \
@@ -149,17 +162,20 @@ ros2 launch qr_code_voice_node qr_code_voice.launch.py \
   voice_dir:=$HOME/training_code/voice
 ```
 
-### 5. Chạy quỹ đạo hình học
+</details>
 
-Khởi động robot và odometry trước, sau đó chạy:
+### 5. Draw geometric trajectories
+
+Start the robot and odometry, then:
 
 ```bash
 ros2 launch pattern_trajectory experiment4.launch.py
 ```
 
-Trong RViz, đặt **Fixed Frame** là `odom`, thêm display **Path** và chọn topic `/robot_path`.
+In RViz set **Fixed Frame** to `odom`, add a **Path** display and select `/robot_path`.
 
-Ví dụ chỉ chạy hình vuông với tốc độ thấp:
+<details>
+<summary>Run a single shape at low speed while tuning</summary>
 
 ```bash
 ros2 run pattern_trajectory pattern_trajectory --ros-args \
@@ -167,73 +183,70 @@ ros2 run pattern_trajectory pattern_trajectory --ros-args \
   -p linear_speed:=0.10
 ```
 
-Chi tiết tham số điều khiển nằm tại [`src/pattern_trajectory/README.md`](src/pattern_trajectory/README.md).
+All control parameters are described in [`src/pattern_trajectory/README.md`](src/pattern_trajectory/README.md).
 
-## Cấu hình dữ liệu
+</details>
 
-### Waypoint
+## ⚙️ Data configuration
 
-Mỗi dòng trong tệp waypoint có dạng:
+### Waypoints
 
-```text
-[x, y, yaw_deg]
-```
+Each line of a waypoint file is `[x, y, yaw_deg]`.
 
-- `coordinates.csv`: danh sách waypoint dùng cho nhiệm vụ tuần tra mới.
-- `points/qr_code_points.csv`: các vị trí quét QR dùng bởi `nav_goal/multi_point_nav.py`.
-- `points/wirefram_points.csv`: các đích tương ứng với kết quả QR và điểm kết thúc.
+| File | Used by |
+| --- | --- |
+| `coordinates.csv` | Waypoints for the QR + voice patrol mission |
+| `points/qr_code_points.csv` | QR stations for `nav_goal/multi_point_nav.py` |
+| `points/wirefram_points.csv` | Destinations matching each QR result, plus the end point |
 
-Launch `qr_voice_patrol.launch.py` mặc định tìm `config/coordinates.csv` trong package `qr_track_alvar`, nhưng tệp này hiện chưa có trong repo. Vì vậy, hãy truyền `waypoints_file` như ví dụ ở trên.
+> [!WARNING]
+> - `qr_voice_patrol.launch.py` looks for `config/coordinates.csv` inside `qr_track_alvar` by default, and that file is not in the repo. Always pass `waypoints_file` as shown above.
+> - `multi_point_nav.py` reads from `/home/turtlebot4/training_code/points/`. If your workspace is elsewhere, edit the two paths at the end of that file and rebuild.
 
-`multi_point_nav.py` hiện đọc trực tiếp từ `/home/turtlebot4/training_code/points/`. Nếu workspace nằm ở nơi khác, cần sửa hai đường dẫn ở cuối tệp này trước khi build lại.
+### Voice files
 
-### Âm thanh
+| File | Played when |
+| --- | --- |
+| `voice/1.mp3`, `2.mp3`, `3.mp3` | A QR code with that payload is detected |
+| `voice/1_1.mp3`, `2_2.mp3`, `3_3.mp3` | The robot reaches the matching destination |
+| `voice/end.mp3` | The mission is complete |
 
-Thư mục `voice/` chứa:
+File names must match the QR payload. Pygame needs a working audio device; if there is no sound, check the mixer and audio permissions.
 
-- `1.mp3`, `2.mp3`, `3.mp3`: thông báo khi nhận diện QR.
-- `1_1.mp3`, `2_2.mp3`, `3_3.mp3`: thông báo khi tới đích tương ứng.
-- `end.mp3`: thông báo kết thúc nhiệm vụ.
+## 📡 Main topics
 
-Tên tệp phải khớp với payload của QR. Pygame cần thiết bị âm thanh hoạt động; nếu node không phát tiếng, kiểm tra mixer và quyền truy cập thiết bị audio.
-
-## Topic thường dùng
-
-| Topic | Kiểu dữ liệu | Vai trò |
+| Topic | Type | Role |
 | --- | --- | --- |
-| `/cmd_vel` | `geometry_msgs/Twist` | Lệnh vận tốc robot |
+| `/cmd_vel` | `geometry_msgs/Twist` | Velocity commands |
 | `/odom` | `nav_msgs/Odometry` | Odometry |
-| `/scan` | `sensor_msgs/LaserScan` | Dữ liệu LiDAR |
-| `/amcl_pose` | `geometry_msgs/PoseWithCovarianceStamped` | Pose từ AMCL |
-| `/qr_track_result` | `std_msgs/String` | Nội dung QR nhận dạng được |
-| `/Voice` | `std_msgs/Int8` | Lệnh phát âm thanh |
-| `/robot_path` | `nav_msgs/Path` | Đường đi để hiển thị trên RViz |
+| `/scan` | `sensor_msgs/LaserScan` | LiDAR scan |
+| `/amcl_pose` | `geometry_msgs/PoseWithCovarianceStamped` | AMCL pose |
+| `/qr_track_result` | `std_msgs/String` | Decoded QR content |
+| `/Voice` | `std_msgs/Int8` | Voice playback command |
+| `/robot_path` | `nav_msgs/Path` | Robot path for RViz |
 
-## Cấu trúc thư mục
+## 🗂️ Repository layout
 
 ```text
 .
-├── src/                  # Các package ROS 2
-├── points/               # Waypoint cho nhiệm vụ QR cũ
-├── voice/                # Tệp âm thanh MP3
-├── figure/               # Hình ảnh của báo cáo/thí nghiệm
-├── doc/                  # Tài liệu môn học
-├── coordinates.csv       # Waypoint cho nhiệm vụ tuần tra
-├── gmapping.sh           # Mở SLAM, RViz và teleop
-├── save_map.sh           # Lưu bản đồ
-└── go.sh                 # Mở localization, Nav2, RViz và QR scanner
+├── src/                  # ROS 2 packages
+├── points/               # Waypoints for the multi point QR task
+├── voice/                # MP3 announcements
+├── coordinates.csv       # Waypoints for the patrol mission
+├── gmapping.sh           # SLAM + RViz + teleop
+├── save_map.sh           # Save the map
+└── go.sh                 # Localization + Nav2 + RViz + QR scanner
 ```
 
-## Lưu ý an toàn và xử lý lỗi
+## 🦺 Safety and troubleshooting
 
-- Thử ở tốc độ thấp, trong khu vực trống và luôn sẵn sàng dừng robot.
-- Không chạy đồng thời nhiều node cùng xuất lệnh lên `/cmd_vel`.
-- Kiểm tra nhanh dữ liệu bằng `ros2 topic echo /odom`, `ros2 topic echo /scan` và `ros2 topic echo /qr_track_result`.
-- Nếu package mới build không được tìm thấy, chạy lại `source install/setup.bash` trong terminal hiện tại.
-- Nếu localization không ổn định, xác nhận đúng bản đồ, initial pose và frame TF trước khi gửi goal.
+- Test at low speed in a clear area and be ready to stop the robot.
+- Never run two nodes that publish to `/cmd_vel` at the same time.
+- Quick health checks: `ros2 topic echo /odom`, `/scan`, `/qr_track_result`.
+- Package not found after a build: run `source install/setup.bash` again in that terminal.
+- Unstable localization: check the map, the initial pose and the TF frames before sending goals.
 
-## Tài liệu bổ sung
+## 📚 More docs
 
-- [`src/qr_track_alvar/README.md`](src/qr_track_alvar/README.md): nhiệm vụ điều hướng–QR–âm thanh.
-- [`src/pattern_trajectory/README.md`](src/pattern_trajectory/README.md): quỹ đạo hình học và cách hiển thị trên RViz.
-- `doc/`: tài liệu và slide các buổi thực hành.
+- [`src/qr_track_alvar/README.md`](src/qr_track_alvar/README.md): navigation + QR + voice mission
+- [`src/pattern_trajectory/README.md`](src/pattern_trajectory/README.md): geometric trajectories and RViz display
